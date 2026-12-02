@@ -9,8 +9,8 @@ export interface Shop {
   twogis_url?: string | null;
   instagram_url: string | null;
   accent_color?: string | null;
-  is_active: boolean;
-  paid_until: string | null;
+  is_active?: boolean;
+  paid_until?: string | null;
 }
 
 export interface Branch {

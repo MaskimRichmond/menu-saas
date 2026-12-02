@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Shop, Branch, Category, Product, CartItem } from "@/lib/types";
 import {
@@ -17,9 +18,11 @@ import {
   parseWorkHoursStatus,
   WorkHoursStatus,
 } from "@/lib/utils";
-import CheckoutModal from "./CheckoutModal";
-import ProductSheet from "./ProductSheet";
-import LegalModal, { LegalDocType } from "./LegalModal";
+import type { LegalDocType } from "./LegalModal";
+
+const CheckoutModal = dynamic(() => import("./CheckoutModal"), { ssr: false });
+const ProductSheet = dynamic(() => import("./ProductSheet"), { ssr: false });
+const LegalModal = dynamic(() => import("./LegalModal"), { ssr: false });
 import {
   AlertCircleIcon,
   ArrowRightIcon,
@@ -1039,43 +1042,49 @@ export default function MenuClient({
         )}
 
         {/* ================= PRODUCT DETAILS SHEET ================= */}
-        <ProductSheet
-          product={activeProduct}
-          quantity={activeProduct ? cart[activeProduct.id] || 0 : 0}
-          accent={accent}
-          onClose={() => setActiveProduct(null)}
-          onAdd={addOne}
-          onUpdateQuantity={updateQuantity}
-        />
+        {activeProduct && (
+          <ProductSheet
+            product={activeProduct}
+            quantity={cart[activeProduct.id] || 0}
+            accent={accent}
+            onClose={() => setActiveProduct(null)}
+            onAdd={addOne}
+            onUpdateQuantity={updateQuantity}
+          />
+        )}
 
         {/* ================= CHECKOUT MODAL ================= */}
-        <CheckoutModal
-          isOpen={isCheckoutOpen}
-          onClose={() => setIsCheckoutOpen(false)}
-          shop={shop}
-          branches={branches}
-          selectedBranchId={selectedBranchId}
-          onSelectBranch={setSelectedBranchId}
-          cart={cart}
-          cartItems={cartItems}
-          allProducts={products}
-          onUpdateQuantity={updateQuantity}
-          onRemoveItem={removeItem}
-          onClearCart={clearCart}
-          onOpenLegal={(type) => setLegalDocType(type)}
-          accent={accent}
-        />
+        {isCheckoutOpen && (
+          <CheckoutModal
+            isOpen={isCheckoutOpen}
+            onClose={() => setIsCheckoutOpen(false)}
+            shop={shop}
+            branches={branches}
+            selectedBranchId={selectedBranchId}
+            onSelectBranch={setSelectedBranchId}
+            cart={cart}
+            cartItems={cartItems}
+            allProducts={products}
+            onUpdateQuantity={updateQuantity}
+            onRemoveItem={removeItem}
+            onClearCart={clearCart}
+            onOpenLegal={(type) => setLegalDocType(type)}
+            accent={accent}
+          />
+        )}
 
         {/* ================= LEGAL DOCUMENTS MODAL ================= */}
-        <LegalModal
-          docType={legalDocType}
-          onChangeDocType={(type) => setLegalDocType(type)}
-          onClose={() => setLegalDocType(null)}
-          shopName={shop.name}
-          branchAddress={currentBranch?.address || currentBranch?.name}
-          branchPhone={branchPhonePretty}
-          accent={accent}
-        />
+        {legalDocType && (
+          <LegalModal
+            docType={legalDocType}
+            onChangeDocType={(type) => setLegalDocType(type)}
+            onClose={() => setLegalDocType(null)}
+            shopName={shop.name}
+            branchAddress={currentBranch?.address || currentBranch?.name}
+            branchPhone={branchPhonePretty}
+            accent={accent}
+          />
+        )}
       </div>
     </div>
   );

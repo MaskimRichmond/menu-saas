@@ -2,16 +2,20 @@ import Link from "next/link";
 import {
   ArrowRightIcon,
   BanknoteIcon,
-  CheckIcon,
   MapPinIcon,
   ShoppingBagIcon,
   UtensilsIcon,
+  WhatsAppIcon,
 } from "@/components/Icons";
+
+const CONNECT_WHATSAPP_URL = `https://wa.me/996550127124?text=${encodeURIComponent(
+  "Здравствуйте, хочу подключить онлайн-меню для своего заведения"
+)}`;
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-zinc-100 text-zinc-900 antialiased">
-      <main className="max-w-md mx-auto min-h-screen bg-white px-5 py-12 flex flex-col justify-between shadow-sm">
+      <main className="max-w-md mx-auto min-h-screen bg-white px-5 py-12 flex flex-col justify-center gap-8 shadow-sm">
         <div className="space-y-8">
           {/* Brand Mark */}
           <div className="inline-flex items-center gap-2.5 rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-700">
@@ -31,7 +35,7 @@ export default function Home() {
           </div>
 
           {/* 3 Concise Benefits */}
-          <ul className="space-y-3.5 pt-2">
+          <ul className="space-y-3.5 pt-1">
             <li className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-xl bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
                 <ShoppingBagIcon size={16} />
@@ -78,7 +82,7 @@ export default function Home() {
         </div>
 
         {/* Actions */}
-        <div className="pt-8 space-y-3">
+        <div className="space-y-3">
           <Link
             href="/demo-burger"
             className="w-full h-12 rounded-2xl bg-[#DC2626] hover:opacity-95 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all"
@@ -88,12 +92,19 @@ export default function Home() {
           </Link>
 
           <a
-            href="mailto:hello@menu-saas.kg"
+            href={CONNECT_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="w-full h-12 rounded-2xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
           >
-            <CheckIcon size={16} className="text-zinc-500" />
+            <WhatsAppIcon size={16} className="text-zinc-600" />
             <span>Подключить заведение</span>
           </a>
+
+          <p className="text-xs text-zinc-500 text-center pt-1">
+            Запуск под ключ — 2 500 сом · тестовое меню для вашей точки сделаем
+            бесплатно
+          </p>
         </div>
       </main>
     </div>

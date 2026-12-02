@@ -1,20 +1,33 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, max-age=0",
+};
+
 export async function GET() {
   try {
-    const { data, error } = await supabase
-      .from("shops")
-      .select("id")
-      .limit(1);
+    const { error } = await supabase.from("shops").select("id").limit(1);
 
     if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+      console.error("Supabase ping error:", error);
+      return NextResponse.json(
+        { ok: false },
+        { status: 500, headers: NO_STORE_HEADERS }
+      );
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(
+      { ok: true },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Internal Server Error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error("Ping handler error:", err);
+    return NextResponse.json(
+      { ok: false },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
