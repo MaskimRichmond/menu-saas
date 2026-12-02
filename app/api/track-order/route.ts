@@ -5,13 +5,14 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isValidUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_REGEX.test(value);
+  return typeof value === "string" && UUID_REGEX.test(value.trim());
 }
 
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
+    const rawText = await request.text();
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json(
       { success: false, error: "Invalid JSON payload" },
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
     !Array.isArray(items_json) ||
     items_json.length === 0 ||
     items_json.length > 50 ||
+    !items_json.every(
+      (item) => item !== null && typeof item === "object" && !Array.isArray(item)
+    ) ||
     typeof total_price !== "number" ||
     !Number.isFinite(total_price) ||
     total_price <= 0
@@ -47,17 +51,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { data, error } = await supabase
-      .from("order_clicks")
-      .insert({
-        shop_id,
-        branch_id,
-        order_type,
-        items_json,
-        total_price: Math.round(total_price),
-      })
-      .select()
-      .single();
+    const { error } = await supabase.from("order_clicks").insert({
+      shop_id: shop_id.trim(),
+      branch_id: branch_id.trim(),
+      order_type,
+      items_json,
+      total_price: Math.round(total_price),
+    });
 
     if (error) {
       console.error("Failed to insert order_click:", error);
@@ -67,7 +67,10 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json(
+      { success: true },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err: unknown) {
     const message =
       err instanceof Error ? err.message : "Internal Server Error";

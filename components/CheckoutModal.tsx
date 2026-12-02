@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Shop, Branch, CartItem, Product } from "@/lib/types";
 import {
@@ -80,6 +80,8 @@ export default function CheckoutModal({
   const [addressError, setAddressError] = useState(false);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const addressFieldRef = useRef<HTMLDivElement>(null);
+  const addressInputRef = useRef<HTMLTextAreaElement>(null);
   const [fallbackData, setFallbackData] = useState<{
     waUrl: string;
     orderText: string;
@@ -178,6 +180,11 @@ export default function CheckoutModal({
 
     if (orderType === "delivery" && !address.trim()) {
       setAddressError(true);
+      addressFieldRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      addressInputRef.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -185,34 +192,60 @@ export default function CheckoutModal({
     setAddressError(false);
     setIsSubmitting(true);
 
-    const itemsPayload = cartItems.map((item) => ({
-      id: item.product.id,
-      name: item.product.name,
-      price: item.product.price,
-      quantity: item.quantity,
-      total: item.product.price * item.quantity,
-    }));
+    const itemsPayload = cartItems.slice(0, 50).map((item) => {
+      const unitPrice = Number(item.product.price) || 0;
+      return {
+        id: item.product.id,
+        name: item.product.name,
+        price: unitPrice,
+        quantity: item.quantity,
+        total: unitPrice * item.quantity,
+      };
+    });
+
+    const payload = {
+      shop_id: shop.id,
+      branch_id: currentBranch.id,
+      order_type: orderType,
+      items_json: itemsPayload,
+      total_price: Math.round(totalPrice),
+    };
+    const payloadString = JSON.stringify(payload);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 500);
+    const timeoutId = setTimeout(() => controller.abort(), 1500);
+    let tracked = false;
 
     try {
-      await fetch("/api/track-order", {
+      const response = await fetch("/api/track-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          shop_id: shop.id,
-          branch_id: currentBranch.id,
-          order_type: orderType,
-          items_json: itemsPayload,
-          total_price: totalPrice,
-        }),
+        body: payloadString,
+        keepalive: true,
         signal: controller.signal,
       });
+      if (response.ok) {
+        tracked = true;
+      }
     } catch {
-      // Never block checkout if tracking fails or times out
+      // Handled via sendBeacon fallback below
     } finally {
       clearTimeout(timeoutId);
+    }
+
+    if (
+      !tracked &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.sendBeacon === "function"
+    ) {
+      try {
+        navigator.sendBeacon(
+          "/api/track-order",
+          new Blob([payloadString], { type: "application/json" })
+        );
+      } catch {
+        // Never block checkout redirect
+      }
     }
 
     // Readable WhatsApp receipt message
@@ -406,7 +439,10 @@ export default function CheckoutModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setOrderType("pickup")}
+                    onClick={() => {
+                      setOrderType("pickup");
+                      setAddressError(false);
+                    }}
                     style={
                       orderType === "pickup"
                         ? { backgroundColor: accent, color: "#ffffff" }
@@ -566,17 +602,18 @@ export default function CheckoutModal({
                 </div>
 
                 {orderType === "delivery" && (
-                  <div>
+                  <div ref={addressFieldRef}>
                     <label className="block text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1.5">
                       Адрес доставки и ориентир{" "}
                       <span className="text-red-500">*</span>
                     </label>
                     <textarea
+                      ref={addressInputRef}
                       rows={2}
                       value={address}
                       onChange={(e) => {
                         setAddress(e.target.value);
-                        if (addressError && e.target.value.trim()) {
+                        if (addressError) {
                           setAddressError(false);
                         }
                       }}
@@ -623,6 +660,12 @@ export default function CheckoutModal({
                   {formatPrice(totalPrice)} сом
                 </span>
               </div>
+
+              {addressError && orderType === "delivery" && (
+                <p className="text-xs font-medium text-rose-600 text-center">
+                  Укажите адрес доставки выше
+                </p>
+              )}
 
               <button
                 type="submit"
